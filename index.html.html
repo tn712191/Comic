@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Case of the Missing Ruby: Interactive Comic</title>
+    <style>
+        :root {
+            --comic-bg: #f5eedc;
+            --ink-color: #1e2522;
+            --detective-blue: #2c3e50;
+            --panel-border: #000;
+        }
+        body {
+            background-color: #121214;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .comic-book {
+            width: 100%;
+            max-width: 750px;
+            background-color: var(--comic-bg);
+            border: 6px solid var(--panel-border);
+            padding: 20px;
+            box-shadow: 12px 12px 0px rgba(0,0,0,0.5);
+            border-radius: 4px;
+        }
+        .comic-header {
+            text-align: center;
+            border-bottom: 4px dashed var(--panel-border);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .comic-title {
+            margin: 0;
+            font-size: 28px;
+            text-transform: uppercase;
+            font-weight: 900;
+            color: var(--detective-blue);
+        }
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        .comic-panel {
+            background: #fff;
+            border: 4px solid var(--panel-border);
+            padding: 20px;
+            position: relative;
+            box-shadow: 4px 4px 0px var(--panel-border);
+        }
+        .panel-number {
+            background: var(--panel-border);
+            color: #fff;
+            padding: 2px 8px;
+            font-weight: bold;
+            position: absolute;
+            top: 0;
+            left: 0;
+            font-size: 12px;
+        }
+        .narrator-box {
+            background: #fffdf0;
+            border: 2px solid var(--panel-border);
+            padding: 8px 12px;
+            font-style: italic;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        .speech-bubble {
+            background: #fff;
+            border: 2px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 12px 20px;
+            margin: 10px 0;
+            position: relative;
+            display: inline-block;
+            max-width: 85%;
+            font-weight: bold;
+            color: #2b2b2b;
+        }
+        .detective-speech {
+            border-color: var(--detective-blue);
+            background: #ebf3f9;
+            float: left;
+        }
+        .suspect-speech {
+            border-color: #c0392b;
+            background: #fdf2f2;
+            float: right;
+        }
+        .clear { clear: both; }
+        .choice-section {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 4px dashed var(--panel-border);
+        }
+        .choice-prompt {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: var(--detective-blue);
+            text-align: center;
+        }
+        .btn-choice {
+            display: block;
+            width: 100%;
+            background: #fff;
+            border: 3px solid var(--panel-border);
+            padding: 12px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 10px;
+            box-shadow: 3px 3px 0 var(--panel-border);
+            transition: all 0.1s;
+        }
+        .btn-choice:hover {
+            background: var(--detective-blue);
+            color: #fff;
+            transform: translate(-2px, -2px);
+            box-shadow: 5px 5px 0 var(--panel-border);
+        }
+        .feedback-box {
+            background: #d4edda;
+            border: 2px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        .feedback-box.wrong {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+
+<div class="comic-book">
+    <div class="comic-header">
+        <h1 class="comic-title">🕵️‍♂️ Inspector Holmes Digital Comic 🕵️‍♂️</h1>
+        <small>An Interactive Deductive Grammar Story</small>
+    </div>
+
+    <div class="panel-grid">
+        <div class="comic-panel">
+            <div id="p-num" class="panel-number">PANEL 1</div>
+            <div id="narrator" class="narrator-box">The Grand Diamond Museum, 10:00 PM. The priceless Crimson Ruby has disappeared from its secure vault. Inspector Holmes arrives on the scene to inspect the clues...</div>
+            
+            <div style="width: 100%;">
+                <div id="character-dialogue" class="speech-bubble detective-speech">
+                    "The security system was completely bypassed without any alarms going off. Let's think..."
+                </div>
+                <div class="clear"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="action-zone" class="choice-section">
+        <div id="prompt" class="choice-prompt">Help Inspector Holmes form the correct past deduction formula:</div>
+        <div id="choices-container"></div>
+        <div id="feedback" class="feedback-box style="display:none;"></div>
+        <button id="next-panel-btn" class="btn-choice" style="background:#27ae60; color:#fff; text-align:center; display:none;" onclick="advanceComic()">Read Next Comic Panel ➡️</button>
+    </div>
+</div>
+
+<script>
+    const storyPanels = [
+        {
+            panelNum: 1,
+            narrator: "The Grand Diamond Museum, 10:00 PM. The priceless Crimson Ruby has vanished. The lock is pristine, showing zero physical damage.",
+            dialogue: "Holmes rubs his chin: 'Interesting. The vault door has an advanced electronic locking mechanism. The security guard was on duty all night...'",
+            prompt: "Choose the most logically accurate deduction based on the clean lock:",
+            choices: [
+                { txt: "The thief MUST HAVE KNOWN the passcode to get inside.", correct: true },
+                { txt: "The thief CAN'T HAVE KNOWN the passcode to open it.", correct: false },
+                { txt: "The thief MIGHT HAVE SMASHED the door open with a hammer.", correct: false }
+            ],
+            explanation: "Excellent deduction! 'Must have + V3' is used for strong positive certainties based on solid present clues (the lock is undamaged)."
+        },
+        {
+            panelNum: 2,
+            narrator: "Suddenly, Holmes notices a wet muddy footprint directly underneath the window sill, far away from the main door entry point.",
+            dialogue: "Holmes shines his flashlight on the dirt: 'Aha! Look at this. The window latch is slightly broken from the outside.'",
+            prompt: "What does this new environmental evidence suggest?",
+            choices: [
+                { txt: "The suspect MUST HAVE ENTERED through the front main doors.", correct: false },
+                { txt: "The suspect MIGHT HAVE CLIMBED through this side window.", correct: true },
+                { txt: "The suspect CAN'T HAVE BEEN inside the museum building at all.", correct: false }
+            ],
+            explanation: "Perfect match! 'Might have + V3' signifies a reasonable possibility based on physical hints (muddy footprints by the window)."
+        },
+        {
+            panelNum: 3,
+            narrator: "Holmes inspects the main suspect, Mr. Charles, who claims he was sound asleep in London, 50 miles away, during the time of the heist.",
+            dialogue: "Holmes smiles coldly: 'Mr. Charles, we tracked your phone GPS logs. You were inside this exact street at 9:45 PM!'",
+            prompt: "Deliver the final devastating deduction to break his alibi:",
+            choices: [
+                { txt: "You MIGHT HAVE BEEN sleeping at home like you claimed.", correct: false },
+                { txt: "You MUST HAVE BEEN in London during the robbery.", correct: false },
+                { txt: "You CAN'T HAVE BEEN in London at 9:45 PM!", correct: true }
+            ],
+            explanation: "Brilliant checkmate! 'Can't have + V3' is our definitive negative certainty tool when we have empirical facts that contradict an alibi."
+        }
+    ];
+
+    let step = 0;
+
+    function loadPanel() {
+        const data = storyPanels[step];
+        document.getElementById('p-num').innerText = `PANEL ${data.panelNum}`;
+        document.getElementById('narrator').innerText = data.narrator;
+        document.getElementById('character-dialogue').innerText = data.dialogue;
+        document.getElementById('prompt').innerText = data.prompt;
+        
+        const container = document.getElementById('choices-container');
+        container.innerHTML = '';
+        
+        data.choices.forEach((choice, i) => {
+            const btn = document.createElement('button');
+            btn.classList.add('btn-choice');
+            btn.innerText = choice.txt;
+            btn.onclick = () => evaluation(i);
+            container.appendChild(btn);
+        });
+
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-panel-btn').style.display = 'none';
+    }
+
+    function evaluation(idx) {
+        const data = storyPanels[step];
+        const feedback = document.getElementById('feedback');
+        const buttons = document.getElementById('choices-container').getElementsByTagName('button');
+        
+        for(let b of buttons) b.disabled = true;
+        feedback.style.display = 'block';
+
+        if(data.choices[idx].correct) {
+            feedback.className = "feedback-box";
+            feedback.innerHTML = `🎯 CORRECT DIRECTIVE! <br><span style="font-weight:normal;">${data.explanation}</span>`;
+            document.getElementById('next-panel-btn').style.display = 'block';
+        } else {
+            feedback.className = "feedback-box wrong";
+            feedback.innerHTML = `❌ LOGICAL ERROR! That structural deduction statement contradicts the active crime clues. Try analyzing the data options again!`;
+            for(let b of buttons) b.disabled = false;
+        }
+    }
+
+    function advanceComic() {
+        step++;
+        if(step < storyPanels.length) {
+            loadPanel();
+        } else {
+            document.getElementById('p-num').innerText = "CASE SOLVED";
+            document.getElementById('narrator').innerText = "Thanks to your impeccable grammatical analysis and deductive reasoning, Inspector Holmes locks away the true thief. The Crimson Ruby is safely recovered!";
+            document.getElementById('character-dialogue').innerText = "Outstanding assistance, partner! Your mastery over modal verbs of past deduction solved the puzzle perfectly.";
+            document.getElementById('action-zone').innerHTML = `<h3 style='text-align:center; color:#27ae60;'>🎉 CONGRATULATIONS! MYSTERY COMIC COMPLETE!</h3><button class='btn-choice' style='text-align:center;' onclick='location.reload()'>Replay Mystery Comic</button>`;
+        }
+    }
+
+    // Initialize first load
+    loadPanel();
+</script>
+</body>
+</html>
